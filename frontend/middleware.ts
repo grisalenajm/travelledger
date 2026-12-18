@@ -26,7 +26,7 @@ export default withAuth(
 
 export const config = {
   matcher: [
-    // Excluye: rutas API, login, register, invite (pública), set-password (auth propia), assets
-    "/((?!api/auth|api/health|api/register|api/proxy|login|register|invite|setup|_next/static|_next/image|favicon\\.ico).*)",
+    // Excluye: rutas API, login, register, invite (pública), set-password (auth propia), login OIDC (api/oidc, oidc/complete), assets
+    "/((?!api/auth|api/health|api/register|api/proxy|api/oidc|oidc/complete|login|register|invite|setup|_next/static|_next/image|favicon\\.ico).*)",
   ],
 }

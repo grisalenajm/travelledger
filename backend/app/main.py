@@ -7,12 +7,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.config import settings
 from app.core.limiter import limiter
 from app.database import engine
-from app.routers import airlines as airlines_router, airports, auth, currencies, email as email_router, expenses, geocoding as geocoding_router, health, legs, loyalty_cards, notifications as notifications_router, payment_methods as payment_methods_router, pending_legs as pending_legs_router, places as places_router, receipts, reports, settings as settings_router, stats as stats_router, trips, users, webhooks as webhooks_router
+from app.routers import airlines as airlines_router, airports, auth, currencies, email as email_router, expenses, geocoding as geocoding_router, health, legs, loyalty_cards, notifications as notifications_router, oidc as oidc_router, payment_methods as payment_methods_router, pending_legs as pending_legs_router, places as places_router, receipts, reports, settings as settings_router, stats as stats_router, trips, users, webhooks as webhooks_router
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +70,19 @@ if settings.ALLOWED_HOSTS != "*":
         allowed_hosts=settings.allowed_hosts_list,
     )
 
+if settings.OIDC_ENABLED:
+    # Solo guarda state/nonce/verificador PKCE los minutos que pasan entre
+    # /login y /callback: firmada, HttpOnly, 10 min y limitada a esa ruta.
+    app.add_middleware(
+        SessionMiddleware,
+        secret_key=settings.SECRET_KEY,
+        session_cookie="oidc_session",
+        path="/api/auth/oidc",
+        max_age=600,
+        same_site="lax",
+        https_only=settings.OIDC_REDIRECT_URI.startswith("https://"),
+    )
+
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
@@ -85,6 +99,7 @@ async def security_headers(request: Request, call_next):
 
 app.include_router(health.router)
 app.include_router(auth.router)
+app.include_router(oidc_router.router)
 app.include_router(airports.router)
 app.include_router(airlines_router.router)
 app.include_router(users.router)

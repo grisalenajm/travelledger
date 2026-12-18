@@ -81,6 +81,12 @@
   },
   "auth": {
     "login": "Iniciar sesión",
+    "login_oidc": "Entrar con Authentik",
+    "oidc_error_failed": "No se pudo completar el acceso con Authentik",
+    "oidc_error_email_not_verified": "Authentik no ha verificado tu correo",
+    "oidc_error_unknown_user": "No hay ninguna cuenta vinculada a ese correo",
+    "oidc_error_disabled": "Tu cuenta está desactivada",
+    "oidc_error_guest": "Las cuentas de invitado no pueden entrar con Authentik",
     "logout": "Cerrar sesión",
     "email": "Email",
     "password": "Contraseña",

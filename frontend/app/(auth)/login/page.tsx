@@ -20,11 +20,21 @@ export default function LoginPage() {
   const router = useRouter()
   const { t } = useI18n()
   const [showSetup, setShowSetup] = useState(false)
+  const [oidcEnabled, setOidcEnabled] = useState(false)
+  const [oidcError, setOidcError] = useState<string | null>(null)
 
   useEffect(() => {
+    // Código de error devuelto por el callback OIDC (/login?oidc_error=...);
+    // se lee aquí y no con useSearchParams para no exigir un Suspense.
+    setOidcError(new URLSearchParams(window.location.search).get("oidc_error"))
     fetch("/api/proxy/auth/status")
       .then((r) => r.json())
       .then((d) => { if (!d.has_users) setShowSetup(true) })
+      .catch(() => {})
+    // El botón solo existe si el backend tiene OIDC_ENABLED=true.
+    fetch("/api/oidc/config")
+      .then((r) => r.json())
+      .then((d) => setOidcEnabled(d.enabled === true))
       .catch(() => {})
   }, [])
 
@@ -169,6 +179,14 @@ export default function LoginPage() {
               )}
             </div>
 
+            {oidcError && !errors.root && (
+              <div className="bg-error-container rounded-xl px-4 py-3">
+                <p className="text-error text-sm font-body">
+                  {t(`auth.oidc_error_${["email_not_verified", "unknown_user", "disabled", "guest"].includes(oidcError) ? oidcError : "failed"}`)}
+                </p>
+              </div>
+            )}
+
             {/* Root error */}
             {errors.root && (
               <div className="bg-error-container rounded-xl px-4 py-3">
@@ -187,6 +205,17 @@ export default function LoginPage() {
             >
               {isSubmitting ? t("common.loading") : t("auth.login")}
             </button>
+
+            {oidcEnabled && (
+              <a
+                href="/api/oidc/login"
+                className="block w-full text-center border border-outline-variant text-on-surface py-4 rounded-full
+                           font-label font-bold text-sm uppercase tracking-wider
+                           hover:bg-surface-container transition-colors"
+              >
+                {t("auth.login_oidc")}
+              </a>
+            )}
 
             {showSetup && (
               <p className="text-center text-sm text-on-surface-variant font-body">

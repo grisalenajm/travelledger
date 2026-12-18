@@ -81,6 +81,12 @@
   },
   "auth": {
     "login": "Sign in",
+    "login_oidc": "Sign in with Authentik",
+    "oidc_error_failed": "Could not complete the Authentik sign-in",
+    "oidc_error_email_not_verified": "Authentik has not verified your email",
+    "oidc_error_unknown_user": "No account is linked to that email",
+    "oidc_error_disabled": "Your account is disabled",
+    "oidc_error_guest": "Guest accounts cannot sign in with Authentik",
     "logout": "Sign out",
     "email": "Email",
     "password": "Password",

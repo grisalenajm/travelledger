@@ -1,6 +1,6 @@
 import logging.config
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -47,6 +47,15 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = "http://localhost:3000"
     ALLOWED_HOSTS: str = "*"
 
+    # ── Login OIDC con Authentik (opcional; el login local sigue funcionando) ──
+    # OIDC_REDIRECT_URI es la URL que el NAVEGADOR usa para volver del proveedor
+    # (la del frontend: <origen de la app>/api/oidc/callback), no la del backend.
+    OIDC_ENABLED: bool = False
+    OIDC_DISCOVERY_URL: str = ""
+    OIDC_CLIENT_ID: str = ""
+    OIDC_CLIENT_SECRET: str = ""
+    OIDC_REDIRECT_URI: str = ""
+
     ENV: str = "production"
     LOG_LEVEL: str = "info"
 
@@ -63,6 +72,25 @@ class Settings(BaseSettings):
         if not v.startswith(("postgresql+asyncpg://", "postgresql://")):
             raise ValueError("DATABASE_URL must be a PostgreSQL connection string")
         return v
+
+    @model_validator(mode="after")
+    def _oidc_needs_its_settings(self) -> "Settings":
+        """OIDC_ENABLED=true con un valor ausente fallaría en el primer login;
+        mejor fallar al arrancar."""
+        if self.OIDC_ENABLED:
+            missing = [
+                name
+                for name in (
+                    "OIDC_DISCOVERY_URL",
+                    "OIDC_CLIENT_ID",
+                    "OIDC_CLIENT_SECRET",
+                    "OIDC_REDIRECT_URI",
+                )
+                if not getattr(self, name)
+            ]
+            if missing:
+                raise ValueError(f"OIDC_ENABLED=true pero faltan: {', '.join(missing)}")
+        return self
 
     @property
     def allowed_origins_list(self) -> list[str]:

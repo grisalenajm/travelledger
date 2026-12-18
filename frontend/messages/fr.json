@@ -81,6 +81,12 @@
   },
   "auth": {
     "login": "Se connecter",
+    "login_oidc": "Se connecter avec Authentik",
+    "oidc_error_failed": "Impossible de terminer la connexion avec Authentik",
+    "oidc_error_email_not_verified": "Authentik n'a pas vérifié votre e-mail",
+    "oidc_error_unknown_user": "Aucun compte n'est lié à cet e-mail",
+    "oidc_error_disabled": "Votre compte est désactivé",
+    "oidc_error_guest": "Les comptes invités ne peuvent pas se connecter avec Authentik",
     "logout": "Déconnexion",
     "email": "E-mail",
     "password": "Mot de passe",

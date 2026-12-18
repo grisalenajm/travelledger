@@ -535,6 +535,15 @@ Fuente de tipos de cambio: **open.er-api.com** (gratuito, sin key). No usar exch
 
 ---
 
+## 🔑 Login OIDC con Authentik (opcional)
+
+- Extra junto al login local; `OIDC_ENABLED=false` por defecto = rutas 404 y sin botón. No toca el bot (`X-Bot-Api-Key`) ni los webhooks.
+- Backend `app/routers/oidc.py`: `GET /api/auth/oidc/config|login|callback` (Authlib, code + PKCE; estado en cookie firmada `oidc_session`, 10 min, solo en `/api/auth/oidc`). Variables: `OIDC_ENABLED`, `OIDC_DISCOVERY_URL`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` (obligatorias si está activo).
+- El callback busca un usuario **existente** por `users.email` (minúsculas) con `email_verified=true`; **nunca crea usuarios**; rechaza `is_active=false` e `is_guest`. Errores → `/login?oidc_error=<failed|email_not_verified|unknown_user|disabled|guest>`. Éxito → `/oidc/complete#access_token=…&refresh_token=…` (fragmento) más la cookie `refresh_token`, igual que `/login`.
+- El navegador no habla con el backend: pasa por `frontend/app/api/oidc/[action]/route.ts` (no sigue redirecciones; reescribe el Path de la cookie de estado a `/api/oidc`). `OIDC_REDIRECT_URI` = `<origen de la app>/api/oidc/callback`.
+- `/oidc/complete` llama a `signIn("credentials", {accessToken, refreshToken})` (camino de tokens pre-obtenidos de `lib/auth.ts`); `must_change_password` lo sigue gestionando el middleware (→ `/set-password`).
+- Authentik debe resolverse desde el backend a la IP interna (`extra_hosts: auth.greywoodhome.es:192.168.1.154`): por la IP pública hay timeout (hairpin NAT).
+
 ## 🔒 Seguridad
 
 | Aspecto | Implementación |

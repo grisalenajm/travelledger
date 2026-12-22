@@ -6,6 +6,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useT } from "@/lib/i18n"
 import { useActiveTrip } from "@/hooks/use-trips"
+import { usePendingLegs } from "@/hooks/use-trip-legs"
+import { useIsGuest } from "@/hooks/use-is-guest"
 
 // ─── Tabs (keys de traducción) ─────────────────────────────────────────────
 
@@ -16,11 +18,41 @@ const LEFT_TABS = [
 // Ajustes eliminado del bottom nav — accesible desde el avatar en TopBar
 const RIGHT_TABS = [
   { href: "/stats", icon: "bar_chart", key: "nav.stats" },
+  { href: "/legs/pending", icon: "move_to_inbox", key: "nav.pending" },
 ]
 
 function isTabActive(href: string, pathname: string): boolean {
   if (href === "/") return pathname === "/"
   return pathname.startsWith(href)
+}
+
+function TabLink({ href, icon, label, active, badge = 0 }: { href: string; icon: string; label: string; active: boolean; badge?: number }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={[
+        "relative flex min-h-[52px] min-w-0 flex-auto flex-col items-center justify-center gap-0.5 transition-colors",
+        active ? "text-primary" : "text-on-surface-variant hover:text-primary",
+      ].join(" ")}
+    >
+      <span className="relative">
+        <span
+          aria-hidden="true"
+          className="material-symbols-outlined block text-2xl leading-none"
+          style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
+        >
+          {icon}
+        </span>
+        {badge > 0 && (
+          <span className="absolute -right-2.5 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-tertiary px-1 text-xs font-bold leading-none text-white">
+            {badge > 9 ? "9+" : badge}
+          </span>
+        )}
+      </span>
+      <span className="text-[13px] font-semibold leading-tight tracking-tight">{label}</span>
+    </Link>
+  )
 }
 
 // ─── BottomNav ─────────────────────────────────────────────────────────────
@@ -32,6 +64,8 @@ export function BottomNav() {
   const [scanOpen, setScanOpen] = useState(false)
   const t = useT()
   const { data: activeTrip } = useActiveTrip()
+  const { data: pendingLegs } = usePendingLegs()
+  const isGuest = useIsGuest()
 
   // Guard — per BEST_PRACTICES.md: sin guard → bucle en móvil
   if (status === "loading") return null
@@ -42,77 +76,42 @@ export function BottomNav() {
       {/* ── Barra inferior — solo móvil ─────────────────────── */}
       <nav
         className="fixed bottom-0 left-0 w-full md:hidden z-50
-                   bg-surface/80 backdrop-blur-xl
+                   bg-surface/95 backdrop-blur-xl
                    shadow-[0_-8px_32px_rgba(26,28,30,0.06)]
                    border-t border-outline-variant/20"
         style={{ paddingBottom: "env(safe-area-inset-bottom, 12px)" }}
-        aria-label="Navegación principal"
+        aria-label={t("nav.main")}
       >
-        <div className="flex items-center justify-around px-2 pt-1.5 pb-0.5">
+        {/* 64 px de alto: los pies fijos de los formularios se apoyan en bottom-[64px] */}
+        <div className="flex h-16 items-center gap-1 px-1.5">
+          {LEFT_TABS.map(({ href, icon, key }) => (
+            <TabLink key={href} href={href} icon={icon} label={t(key)} active={isTabActive(href, pathname)} />
+          ))}
 
-          {/* Tabs izquierdos */}
-          {LEFT_TABS.map(({ href, icon, key }) => {
-            const active = isTabActive(href, pathname)
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={[
-                  "flex flex-col items-center justify-center min-h-[44px] min-w-[44px] gap-1 transition-colors",
-                  active ? "text-primary" : "text-on-surface-variant hover:text-primary",
-                ].join(" ")}
-              >
-                <span
-                  className="material-symbols-outlined text-xl"
-                  style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                >
-                  {icon}
-                </span>
-                <span className="text-[11px] font-medium">{t(key)}</span>
-              </Link>
-            )
-          })}
-
-          {/* Tab central — Escanear */}
-          <button
-            type="button"
-            onClick={() => setScanOpen(true)}
-            className="flex flex-col items-center text-primary min-h-[44px] min-w-[44px] justify-center cursor-pointer"
-            aria-label={t("nav.scan")}
-          >
-            <span
-              className="material-symbols-outlined text-[28px]"
-              style={{ fontVariationSettings: "'FILL' 1" }}
+          {/* Tab central: Escanear. Un invitado es de solo lectura */}
+          {!isGuest && (
+            <button
+              type="button"
+              onClick={() => setScanOpen(true)}
+              className="flex min-h-[54px] flex-auto flex-col items-center justify-center gap-0.5 rounded-full bg-primary px-2 text-on-primary transition-colors active:bg-primary-container"
             >
-              document_scanner
-            </span>
-            <span className="text-[11px] font-medium mt-1">{t("nav.scan")}</span>
-          </button>
+              <span className="material-symbols-outlined block text-2xl leading-none" aria-hidden="true">
+                document_scanner
+              </span>
+              <span className="text-[13px] font-semibold leading-tight tracking-tight">{t("nav.scan")}</span>
+            </button>
+          )}
 
-          {/* Tabs derechos */}
-          {RIGHT_TABS.map(({ href, icon, key }) => {
-            const active = isTabActive(href, pathname)
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={[
-                  "flex flex-col items-center justify-center min-h-[44px] min-w-[44px] gap-1 transition-colors",
-                  active ? "text-primary" : "text-on-surface-variant hover:text-primary",
-                ].join(" ")}
-              >
-                <span
-                  className="material-symbols-outlined text-xl"
-                  style={active ? { fontVariationSettings: "'FILL' 1" } : undefined}
-                >
-                  {icon}
-                </span>
-                <span className="text-[11px] font-medium">{t(key)}</span>
-              </Link>
-            )
-          })}
+          {RIGHT_TABS.map(({ href, icon, key }) => (
+            <TabLink
+              key={href}
+              href={href}
+              icon={icon}
+              label={t(key)}
+              active={isTabActive(href, pathname)}
+              badge={href === "/legs/pending" ? pendingLegs?.length : 0}
+            />
+          ))}
         </div>
       </nav>
 

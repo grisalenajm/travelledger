@@ -79,3 +79,26 @@ export function useScanBoardingPass(tripId: string) {
     },
   })
 }
+
+/** Tramos importados que aún no tienen viaje. */
+export function usePendingLegs() {
+  const { data: session } = useSession()
+  return useQuery({
+    queryKey: ["legs", "pending"],
+    queryFn: () => api.get<TripLeg[]>("/api/proxy/legs/pending"),
+    enabled: !!session,
+  })
+}
+
+export function useAssignLeg() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ legId, tripId }: { legId: string; tripId: string }) =>
+      api.put<TripLeg>(`/api/proxy/legs/${legId}/assign`, { trip_id: tripId }),
+    onSuccess: (_leg, { tripId }) => {
+      qc.invalidateQueries({ queryKey: ["legs", "pending"] })
+      qc.invalidateQueries({ queryKey: ["legs", tripId] })
+      qc.invalidateQueries({ queryKey: ["trips", tripId, "summary"] })
+    },
+  })
+}

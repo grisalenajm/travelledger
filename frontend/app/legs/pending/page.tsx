@@ -8,7 +8,9 @@ import type { TripLeg, Trip } from "@/types"
 import { Button } from "@/components/ui/button"
 import { useMarkAllRead } from "@/hooks/use-notifications"
 import { useIsGuest } from "@/hooks/use-is-guest"
+import { useAssignLeg, usePendingLegs } from "@/hooks/use-trip-legs"
 import { formatDay } from "@/lib/format"
+import { LEG_ICON, suggestTripForLeg } from "@/lib/legs"
 
 function formatDateShort(dt: string | null): string {
   if (!dt) return "—"
@@ -27,10 +29,7 @@ function LegCard({
   onDiscard: (legId: string) => void
 }) {
   // Viaje cuyas fechas contienen la del tramo (L-D3): se propone ya elegido
-  const legDate = (leg.departure_local ?? leg.check_in ?? leg.pickup_datetime ?? "").slice(0, 10)
-  const suggested = legDate
-    ? trips.find((t) => t.start_date <= legDate && legDate <= t.end_date)
-    : undefined
+  const suggested = suggestTripForLeg(leg, trips)
   const [selectedTrip, setSelectedTrip] = useState(suggested?.id ?? "")
   const [assigning, setAssigning] = useState(false)
   const [discarding, setDiscarding] = useState(false)
@@ -56,22 +55,12 @@ function LegCard({
     }
   }
 
-  const modeIcon: Record<string, string> = {
-    flight: "flight",
-    accommodation: "hotel",
-    train: "train",
-    bus: "directions_bus",
-    ferry: "directions_boat",
-    car_rental: "car_rental",
-    other: "route",
-  }
-
   return (
     <div className="rounded-xl bg-surface-container-lowest p-4 shadow-editorial space-y-3">
       {/* Header del tramo */}
       <div className="flex items-start gap-3">
         <span className="material-symbols-outlined text-primary text-[22px] leading-none mt-0.5">
-          {modeIcon[leg.mode] ?? "route"}
+          {LEG_ICON[leg.mode] ?? "route"}
         </span>
         <div className="flex-1 min-w-0">
           {leg.mode === "flight" && (
@@ -177,23 +166,14 @@ export default function PendingLegsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const { data: legs = [], isLoading: legsLoading } = useQuery<TripLeg[]>({
-    queryKey: ["legs", "pending"],
-    queryFn: () => api.get<TripLeg[]>("/api/proxy/legs/pending"),
-  })
+  const { data: legs = [], isLoading: legsLoading } = usePendingLegs()
 
   const { data: trips = [], isLoading: tripsLoading } = useQuery<Trip[]>({
     queryKey: ["trips"],
     queryFn: () => api.get<Trip[]>("/api/proxy/trips"),
   })
 
-  const assignMutation = useMutation({
-    mutationFn: ({ legId, tripId }: { legId: string; tripId: string }) =>
-      api.put<TripLeg>(`/api/proxy/legs/${legId}/assign`, { trip_id: tripId }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["legs", "pending"] })
-    },
-  })
+  const assignMutation = useAssignLeg()
 
   const discardMutation = useMutation({
     mutationFn: (legId: string) =>

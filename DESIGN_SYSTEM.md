@@ -108,6 +108,12 @@ full     → 0.75rem (12px)   — pills, chips, bottom nav, FAB, modales
 
 ## 🧩 Componentes del Design System
 
+### Navegación (vigente desde 2026-12-22, sustituye a TopAppBar y BottomNavBar de abajo)
+
+- **Escritorio** (`components/navbar.tsx`): 72 px de alto, ancho máximo 1440 px. Enlaces con icono y texto; activo en `bg-secondary-container text-primary`. Botón «Escanear ticket» en `bg-primary`. Por falta de sitio, los iconos de los enlaces salen desde 1280 px, y el logo y el texto de «Escanear ticket» desde 1024.
+- **Móvil** (`components/layout/bottom-nav.tsx`): Inicio, Viajes, **Escanear** (destacado), Estadísticas, Pendientes con contador. Alto 64 px, texto de 13 px, válido desde 360 px.
+- Contador: `bg-tertiary text-white`.
+
 ### TopAppBar
 
 ```html
@@ -366,6 +372,10 @@ Dashboard main: grid-cols-1 lg:grid-cols-12 gap-8
 <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
 ```
 
+### Iconos de categoría de gasto
+
+`components/category-icon.tsx`: icono de línea de 22 px en un cuadro de 44 px con color suave. En la portada sustituye a los emoji; `ExpenseCard` todavía los usa.
+
 ### Iconos por sección
 
 | Sección | Icono |
@@ -417,8 +427,13 @@ box-shadow: 0 8px 32px rgba(0, 77, 100, 0.25)
 ### 1. Expense Detail (`/trips/[id]`)
 Grid 3 columnas de `ExpenseCard`. Header editorial con nombre del viaje y total. Filtros de categoría y fecha. FAB "Quick Entry".
 
-### 2. Dashboard (`/`)
-Header "Current Journey" + barra de progreso. Bento 3-col: Budget / Spent / Remaining. Chart donut "Spending Architecture" (lg:col-span-8) + side cards Pending Receipts (lg:col-span-4).
+### 2. Inicio (`/`)
+Rejilla `minmax(0,1fr) 340px` desde 900 px; una columna por debajo, en este orden:
+1. **Foto** del viaje con velo oscuro y el texto abajo a la izquierda. 270 px de alto a sangre en móvil; 500 px y radio 20 px en escritorio. Siempre foto real; sin ella, `bg-primary` liso.
+2. **Te quedan**: importe en `font-headline font-extrabold` `clamp(40px, 4.4vw, 56px)`, frase con el gasto por día, barra de 14 px (`bg-primary` sobre `bg-tertiary-fixed`; `bg-error` si se pasa) y dos botones de 52 px.
+3. **Pendiente**: tarjeta `bg-tertiary-fixed/70 text-tertiary`, radio 16 px. No aparece si no hay nada pendiente.
+4. **Últimos gastos**: los dos últimos días, cada uno con su total.
+5. **Después**: siguiente viaje, foto arriba y texto debajo.
 
 ### 3. Confirm Expense (`/expenses/scan/confirm`)
 Grid asimétrico 5/7. Preview factura + formulario pre-rellenado OCR. Sticky CTA "Guardar Gasto". TopBar con estado "OCR SCANNING" pulsando.
@@ -432,7 +447,7 @@ Full-screen cámara. Viewfinder dashed. Scanning line animada. Chips detectando 
 
 - No usar `font-inter`, `font-roboto` ni fuentes del sistema
 - No usar hex directamente — siempre tokens (`text-primary`, `bg-surface-container`)
-- No usar border-radius > `rounded-full` (0.75rem) — el config lo limita
+- No usar border-radius > `rounded-full` (0.75rem) — el config lo limita. Excepción: la portada (foto 20 px, tarjetas 16 px)
 - No usar sombras distintas a las definidas arriba (editorial-shadow y FAB-shadow)
 - No usar colores saturados o brillantes fuera del sistema
 - No poner texto en mayúsculas para títulos principales — solo para labels y badges (`uppercase tracking-widest`)

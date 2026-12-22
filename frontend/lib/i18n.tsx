@@ -41,10 +41,18 @@ function setLocaleCookie(locale: Locale) {
   document.cookie = `${COOKIE}=${locale};path=/;expires=${expires.toUTCString()};SameSite=Lax`
 }
 
+type Vars = Record<string, string | number>
+
+/** Sustituye «{nombre}» por su valor. */
+function fill(text: string, vars?: Vars): string {
+  if (!vars) return text
+  return text.replace(/\{(\w+)\}/g, (match, name) => (name in vars ? String(vars[name]) : match))
+}
+
 interface I18nContextType {
   locale: Locale
   setLocale: (locale: Locale) => void
-  t: (key: string) => string
+  t: (key: string, vars?: Vars) => string
 }
 
 const I18nContext = createContext<I18nContextType>({
@@ -66,21 +74,21 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     setLocaleCookie(newLocale)
   }
 
-  const t = (key: string): string => {
+  const t = (key: string, vars?: Vars): string => {
     const keys = key.split(".")
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let value: any = MESSAGES[locale]
     for (const k of keys) {
       value = value?.[k]
     }
-    if (typeof value === "string") return value
+    if (typeof value === "string") return fill(value, vars)
     // Fallback a español
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     let fallback: any = MESSAGES[DEFAULT]
     for (const k of keys) {
       fallback = fallback?.[k]
     }
-    return typeof fallback === "string" ? fallback : key
+    return typeof fallback === "string" ? fill(fallback, vars) : key
   }
 
   return (

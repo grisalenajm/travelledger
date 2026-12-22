@@ -14,15 +14,27 @@ export function formatMoney(amount: number | string, currency: string): string {
       currency,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
+      useGrouping: "always", // es-ES no separa los millares de cuatro cifras por defecto
     }).format(n)
   } catch {
-    return `${n.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`
+    return `${n.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })} ${currency}`
   }
+}
+
+/** «1.500 €»: quita los céntimos cuando son cero. */
+export function formatMoneyTrim(amount: number | string, currency: string): string {
+  return formatMoney(amount, currency).replace(/,00(?=\D|$)/, "")
+}
+
+/** «35 €» desde 10; por debajo, con céntimos. Redondea hacia abajo: es dinero que se puede gastar. */
+export function formatMoneyShort(amount: number, currency: string): string {
+  if (Math.abs(amount) < 10) return formatMoney(amount, currency)
+  return formatMoneyTrim(Math.floor(amount), currency)
 }
 
 /** Importe sin símbolo: «1.290,40». Útil cuando la moneda se muestra aparte. */
 export function formatNumber(amount: number | string): string {
-  return Number(amount).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  return Number(amount).toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" })
 }
 
 function parseIso(iso: string): { y: number; m: number; d: number } {
@@ -40,6 +52,12 @@ export function formatDay(iso: string): string {
   const { y, m, d } = parseIso(iso)
   const base = `${d} ${MONTHS[m - 1]}`
   return y === new Date().getFullYear() ? base : `${base} ${y}`
+}
+
+/** «28 de diciembre», en el idioma de la interfaz. */
+export function formatDayLong(iso: string, locale: string): string {
+  const { y, m, d } = parseIso(iso)
+  return new Date(y, m - 1, d).toLocaleDateString(locale, { day: "numeric", month: "long" })
 }
 
 /** «Hoy», «Ayer» o «18 dic». */

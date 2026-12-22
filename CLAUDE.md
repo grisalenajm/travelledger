@@ -156,11 +156,23 @@ LXC Proxmox (YOUR_SERVER, 768 MB RAM, nesting habilitado)
 - Ficheros de mensajes: `frontend/messages/{es,en,fr}.json`
 - Provider: `I18nProvider` en `layout.tsx` envuelve toda la app
 - Hook de acceso: `useT()` (traducciones) + `useI18n()` (locale + cambio de idioma)
+- Variables en los textos: `t("home.starts_in", { days: 3 })` sustituye `{days}`
 - Sin prefijo de locale en URLs (`/trips` no `/es/trips`)
 - Locale detectado del navegador por defecto
 - Override: selector en `/settings/profile` → guardado en cookie `NEXT_LOCALE` (30 días)
 - Idiomas: **ES** (español, default) + **EN** (inglés) + **FR** (francés)
 - ⚠️ NO usar `getTranslations()` ni `useTranslations()` — son de `next-intl`, que no está instalado
+
+---
+
+## 🏠 Portada (`/`)
+
+- `app/page.tsx` elige los viajes y coloca las piezas de `components/home/`. Una sola vista para móvil y escritorio (corte en 900 px): no volver a duplicarla con `md:hidden`.
+- Viaje destacado **por fechas, no por `status`** (`lib/trip-dates.ts`): el que está en curso, si no el próximo, si no el último terminado.
+- «Al día» = lo que queda / días hasta el final, **contando hoy**, redondeado hacia abajo.
+- La foto es siempre la portada real del viaje (`/api/trips/{id}/cover`). Sin foto, color liso: **nunca un dibujo ni un emoji**.
+- La tarjeta de pendientes muestra un tramo sin viaje; «Sí, añadir» lo asigna al viaje que contiene su fecha (`suggestTripForLeg` en `lib/legs.ts`, compartido con `/legs/pending`).
+- El invitado no ve «Añadir gasto», «Escanear» ni los botones de asignar.
 
 ---
 

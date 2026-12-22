@@ -1,4 +1,5 @@
 import logging
+import time
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
@@ -66,6 +67,23 @@ async def register(request: Request, payload: UserCreate, db: AsyncSession = Dep
     return user
 
 
+# Límite por cuenta además del límite por IP (L-S3): 10 fallos en 15 min bloquean
+# el email aunque el atacante cambie de IP. En memoria: con un solo worker basta.
+_FAIL_WINDOW = 15 * 60
+_FAIL_MAX = 10
+_failed_logins: dict[str, list[float]] = {}
+
+
+def _recent_failures(email: str) -> list[float]:
+    now = time.monotonic()
+    recent = [t for t in _failed_logins.get(email, []) if now - t < _FAIL_WINDOW]
+    if recent:
+        _failed_logins[email] = recent
+    else:
+        _failed_logins.pop(email, None)
+    return recent
+
+
 _REFRESH_COOKIE = "refresh_token"
 _REFRESH_MAX_AGE = 7 * 24 * 60 * 60  # 7 days
 
@@ -85,9 +103,18 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
 @router.post("/login", response_model=Token)
 @limiter.limit("5/minute")
 async def login(request: Request, response: Response, payload: UserLogin, db: AsyncSession = Depends(get_db)):
+    email_key = str(payload.email).lower()
+    if len(_recent_failures(email_key)) >= _FAIL_MAX:
+        security_logger.warning("login_locked", extra={"email": payload.email, "ip": request.client.host})
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Demasiados intentos. Inténtalo de nuevo en unos minutos.",
+        )
     result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
     if not user or not verify_password(payload.password, user.password_hash):
+        _recent_failures(email_key)
+        _failed_logins.setdefault(email_key, []).append(time.monotonic())
         security_logger.warning(
             "login_failed",
             extra={"email": payload.email, "ip": request.client.host},
@@ -102,6 +129,7 @@ async def login(request: Request, response: Response, payload: UserLogin, db: As
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cuenta desactivada. Contacta con el administrador.",
         )
+    _failed_logins.pop(email_key, None)
     security_logger.info(
         "login_success",
         extra={"user_id": str(user.id), "ip": request.client.host},

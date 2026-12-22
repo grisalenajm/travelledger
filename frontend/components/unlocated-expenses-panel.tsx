@@ -1,10 +1,12 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { useState } from "react"
 import { LocationAutocomplete, type PlaceResult } from "@/components/location-autocomplete"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { MapExpense } from "@/types/index"
+import { formatMoney } from "@/lib/format"
 
 const CATEGORY_EMOJI: Record<string, string> = {
   Dining: "🍽️",
@@ -22,6 +24,7 @@ interface Props {
 }
 
 export function UnlocatedExpensesPanel({ expenses, onLocationAssigned }: Props) {
+  const t = useT()
   const [selectedExpense, setSelectedExpense] = useState<MapExpense | null>(null)
   const [locationInput, setLocationInput] = useState("")
   const [saving, setSaving] = useState(false)
@@ -87,10 +90,10 @@ export function UnlocatedExpensesPanel({ expenses, onLocationAssigned }: Props) 
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-medium text-on-surface truncate leading-tight">
-                    {expense.description || expense.category}
+                    {expense.description || t(`expenses.categories.${expense.category}`)}
                   </p>
                   <p className="text-xs text-on-surface-variant mt-0.5">
-                    {expense.currency} {Number(expense.amount).toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+                    {formatMoney(expense.amount, expense.currency)}
                     {" · "}
                     {expense.date}
                   </p>
@@ -122,9 +125,9 @@ export function UnlocatedExpensesPanel({ expenses, onLocationAssigned }: Props) 
         </DialogHeader>
         {selectedExpense && (
           <p className="text-sm text-on-surface-variant -mt-3 mb-4">
-            {selectedExpense.description || selectedExpense.category}
+            {selectedExpense.description || t(`expenses.categories.${selectedExpense.category}`)}
             {" · "}
-            {selectedExpense.currency} {Number(selectedExpense.amount).toLocaleString("es-ES", { minimumFractionDigits: 2 })}
+            {formatMoney(selectedExpense.amount, selectedExpense.currency)}
           </p>
         )}
 

@@ -19,6 +19,7 @@ import { useFlightStats } from "@/hooks/use-flight-stats"
 import { useIsMobile } from "@/hooks/use-is-mobile"
 import { CollapsibleSection } from "@/components/collapsible-section"
 import { cn } from "@/lib/utils"
+import { formatMoney } from "@/lib/format"
 
 const CATEGORY_COLORS: Record<string, string> = {
   Dining: "#f4845f",
@@ -62,10 +63,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 const YEAR_OPTIONS = [CURRENT_YEAR - 2, CURRENT_YEAR - 1, CURRENT_YEAR]
 
 function fmtAmount(amount: number, currency: string): string {
-  return `${currency} ${amount.toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+  return formatMoney(amount, currency)
 }
 
 function fmtKm(km: number): string {

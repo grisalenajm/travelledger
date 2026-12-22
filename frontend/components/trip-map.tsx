@@ -9,6 +9,7 @@ import markerIcon from "leaflet/dist/images/marker-icon.png"
 import markerShadow from "leaflet/dist/images/marker-shadow.png"
 import { toast } from "@/hooks/use-toast"
 import type { MapExpense, TripMapData } from "@/types/index"
+import { formatMoney } from "@/lib/format"
 
 // Leaflet marker icon fix for webpack bundlers
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -185,15 +186,32 @@ export default function TripMap({
 
       const label = exp.location_name ?? `${lat.toFixed(4)}, ${lng.toFixed(4)}`
       const btnId = `expense-nav-${exp.id}`
-      marker.bindPopup(
-        `<div style="min-width:160px">
-          <p style="font-weight:600;margin:0 0 4px">${exp.description ?? exp.category}</p>
-          <p style="margin:0;font-size:13px;color:#555">${exp.currency} ${Number(exp.amount).toLocaleString("es-ES", { minimumFractionDigits: 2 })}</p>
-          <p style="margin:2px 0 0;font-size:11px;color:#888">${label}</p>
-          <p style="margin:2px 0 0;font-size:11px;color:#aaa">${exp.date}</p>
-          <button id="${btnId}" style="margin-top:8px;background:#004d64;color:white;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;width:100%">Ver / Editar →</button>
-        </div>`
+      // Contenido del popup con nodos DOM + textContent: descripción y lugar pueden
+      // venir de OCR o de un correo, así que nunca se interpretan como HTML (L-S1).
+      const popup = document.createElement("div")
+      popup.style.minWidth = "160px"
+      const addLine = (text: string, style: string) => {
+        const p = document.createElement("p")
+        p.setAttribute("style", style)
+        p.textContent = text
+        popup.appendChild(p)
+      }
+      addLine(exp.description ?? exp.category, "font-weight:600;margin:0 0 4px")
+      addLine(
+        formatMoney(exp.amount, exp.currency),
+        "margin:0;font-size:13px;color:#555",
       )
+      addLine(label, "margin:2px 0 0;font-size:11px;color:#888")
+      addLine(String(exp.date), "margin:2px 0 0;font-size:11px;color:#aaa")
+      const navBtn = document.createElement("button")
+      navBtn.id = btnId
+      navBtn.textContent = "Ver / Editar →"
+      navBtn.setAttribute(
+        "style",
+        "margin-top:8px;background:#004d64;color:white;border:none;border-radius:6px;padding:6px 12px;cursor:pointer;font-size:12px;width:100%",
+      )
+      popup.appendChild(navBtn)
+      marker.bindPopup(popup)
       marker.on("popupopen", () => {
         document.getElementById(btnId)?.addEventListener(
           "click",
@@ -232,7 +250,10 @@ export default function TripMap({
 
       for (const pt of leg.points) {
         const marker = L.marker([pt.lat, pt.lng], { icon })
-        marker.bindPopup(`<p style="margin:0;font-size:13px;font-weight:600">${pt.label}</p>`)
+        const legPopup = document.createElement("p")
+        legPopup.setAttribute("style", "margin:0;font-size:13px;font-weight:600")
+        legPopup.textContent = pt.label
+        marker.bindPopup(legPopup)
         layer.addLayer(marker)
       }
 

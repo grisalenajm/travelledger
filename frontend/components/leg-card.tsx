@@ -53,11 +53,13 @@ const MODE_LABEL: Record<LegMode, string> = {
 
 interface LegCardProps {
   leg: TripLeg
+  onMove?: (leg: TripLeg) => void
   onEdit?: (leg: TripLeg) => void
   onDelete?: (leg: TripLeg) => void
 }
 
-export function LegCard({ leg, onEdit, onDelete }: LegCardProps) {
+export function LegCard({ leg, onEdit, onDelete, onMove }: LegCardProps) {
+  const [menuOpen, setMenuOpen] = useState(false)
   return (
     <div className="rounded-xl bg-surface-container-lowest px-4 py-3 shadow-editorial">
       <div className="flex items-start gap-3">
@@ -99,27 +101,58 @@ export function LegCard({ leg, onEdit, onDelete }: LegCardProps) {
           )}
         </div>
 
-        {(onEdit || onDelete) && (
-          <div className="flex-shrink-0 flex items-center gap-0.5">
-            {onEdit && (
-              <button
-                type="button"
-                onClick={() => onEdit(leg)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors"
-                aria-label="Editar tramo"
+        {(onEdit || onDelete || onMove) && (
+          <div className="relative flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setMenuOpen((v) => !v)}
+              onBlur={() => setTimeout(() => setMenuOpen(false), 150)}
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container transition-colors"
+              aria-label="Acciones del tramo"
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+            >
+              <span className="material-symbols-outlined text-[20px]">more_horiz</span>
+            </button>
+            {menuOpen && (
+              <div
+                role="menu"
+                className="absolute right-0 top-full z-20 mt-1 min-w-[190px] rounded-xl bg-surface-container-lowest py-1 shadow-editorial border border-outline-variant/20"
               >
-                <span className="material-symbols-outlined text-[18px]">edit</span>
-              </button>
-            )}
-            {onDelete && (
-              <button
-                type="button"
-                onClick={() => onDelete(leg)}
-                className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container hover:text-error transition-colors"
-                aria-label="Eliminar tramo"
-              >
-                <span className="material-symbols-outlined text-[18px]">delete</span>
-              </button>
+                {onEdit && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMenuOpen(false); onEdit(leg) }}
+                    className="flex w-full items-center gap-3 px-4 min-h-[44px] text-sm text-on-surface hover:bg-surface-container"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">edit</span>
+                    Editar
+                  </button>
+                )}
+                {onMove && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMenuOpen(false); onMove(leg) }}
+                    className="flex w-full items-center gap-3 px-4 min-h-[44px] text-sm text-on-surface hover:bg-surface-container"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">swap_horiz</span>
+                    Mover a otro viaje
+                  </button>
+                )}
+                {onDelete && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => { setMenuOpen(false); onDelete(leg) }}
+                    className="flex w-full items-center gap-3 px-4 min-h-[44px] text-sm text-error hover:bg-error/10"
+                  >
+                    <span className="material-symbols-outlined text-[18px]">delete</span>
+                    Eliminar
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}

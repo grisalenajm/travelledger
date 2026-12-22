@@ -12,7 +12,20 @@ from app.models.setting import Setting
 
 logger = logging.getLogger(__name__)
 
-ENCRYPTED_KEYS = {"anthropic_api_key", "paperless_token", "mail_password"}
+ENCRYPTED_KEYS = {
+    "anthropic_api_key", "paperless_token", "mail_password",
+    "openai_api_key", "gemini_api_key",
+}
+# Claves que antes se guardaban en claro: si no descifran, se devuelve el valor
+# tal cual (migración perezosa; la migración 0024 las cifra de una vez).
+_LEGACY_PLAINTEXT_KEYS = {"openai_api_key", "gemini_api_key"}
+
+
+def _decrypt_value(key: str, value: str) -> str | None:
+    try:
+        return decrypt(value)
+    except Exception:
+        return value if key in _LEGACY_PLAINTEXT_KEYS else None
 
 
 async def get_all(db: AsyncSession, user_id: UUID) -> dict[str, str | None]:
@@ -21,10 +34,7 @@ async def get_all(db: AsyncSession, user_id: UUID) -> dict[str, str | None]:
     # Decrypt sensitive keys before returning
     for key in ENCRYPTED_KEYS:
         if rows.get(key):
-            try:
-                rows[key] = decrypt(rows[key])
-            except Exception:
-                rows[key] = None
+            rows[key] = _decrypt_value(key, rows[key])
     return rows
 
 
@@ -36,10 +46,7 @@ async def get(db: AsyncSession, user_id: UUID, key: str) -> str | None:
     if row is None or row.value is None:
         return None
     if key in ENCRYPTED_KEYS:
-        try:
-            return decrypt(row.value)
-        except Exception:
-            return None
+        return _decrypt_value(key, row.value)
     return row.value
 
 

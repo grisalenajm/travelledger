@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { Suspense } from "react"
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -30,6 +31,7 @@ function getConfidenceBadge(confidence: number | null) {
 }
 
 function ConfirmPageContent() {
+  const t = useT()
   const router = useRouter()
   const searchParams = useSearchParams()
   const expenseId = searchParams.get("expenseId") ?? ""
@@ -273,7 +275,7 @@ function ConfirmPageContent() {
               {CATEGORIES.map((cat) => (
                 <button key={cat} type="button" onClick={() => setCategory(cat)}
                   className={["px-4 py-1.5 rounded-full text-xs font-label font-bold transition-colors", category === cat ? "bg-primary text-on-primary" : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high"].join(" ")}>
-                  {cat}
+                  {t(`expenses.categories.${cat}`)}
                 </button>
               ))}
             </div>

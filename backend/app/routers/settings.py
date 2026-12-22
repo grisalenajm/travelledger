@@ -156,6 +156,14 @@ async def upsert_setting(
                 status.HTTP_422_UNPROCESSABLE_ENTITY, f"URL de Paperless no válida: {exc}"
             )
 
+    if payload.key == "ollama_url" and payload.value:
+        try:
+            payload.value = _validate_paperless_url(payload.value)
+        except ValueError as exc:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY, f"URL de Ollama no válida: {exc}"
+            )
+
     await settings_service.set(db, current_user.id, payload.key, payload.value)
 
     if payload.key in ("paperless_url", "paperless_token"):

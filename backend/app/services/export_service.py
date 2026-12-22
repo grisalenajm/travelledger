@@ -21,6 +21,15 @@ from app.services import paperless_service
 logger = logging.getLogger(__name__)
 
 
+def _safe_cell(value: str | None) -> str:
+    """Neutraliza inyección de fórmulas en CSV/XLSX: un texto que empieza por
+    =, +, -, @, tab o retorno se escribe con un apóstrofo delante."""
+    text = value or ""
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
 def _slugify(text: str) -> str:
     text = unicodedata.normalize("NFKD", text)
     text = text.encode("ascii", "ignore").decode("ascii")
@@ -76,7 +85,7 @@ async def build_csv(
 
         writer.writerow([
             str(expense.date),
-            expense.description or "",
+            _safe_cell(expense.description),
             expense.category,
             str(expense.billable).lower(),
             "",
@@ -219,7 +228,7 @@ def generate_csv(
     for exp in expenses:
         writer.writerow([
             exp.date.isoformat(),
-            exp.description or "",
+            _safe_cell(exp.description),
             exp.category,
             exp.currency,
             _fmt_decimal_eu(exp.amount),
@@ -288,7 +297,7 @@ def generate_xlsx(
 
     for row_num, exp in enumerate(expenses, start=2):
         ws.cell(row=row_num, column=1, value=exp.date.isoformat())
-        ws.cell(row=row_num, column=2, value=exp.description or "")
+        ws.cell(row=row_num, column=2, value=_safe_cell(exp.description))
         ws.cell(row=row_num, column=3, value=exp.category)
         ws.cell(row=row_num, column=4, value=exp.currency)
         amount_cell = ws.cell(row=row_num, column=5, value=float(exp.amount))

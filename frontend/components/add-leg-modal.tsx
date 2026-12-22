@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import type { Trip, TripLeg, LegMode, Expense } from "@/types/index"
@@ -13,6 +14,7 @@ import { BoardingPassScanner } from "@/components/boarding-pass-scanner"
 import { AirlineAutocomplete } from "@/components/airline-autocomplete"
 import { HotelAutocomplete } from "@/components/hotel-autocomplete"
 import { LocationAutocomplete } from "@/components/location-autocomplete"
+import { formatMoney } from "@/lib/format"
 
 const INPUT_CLASS =
   "mt-1 block w-full rounded border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/50 focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
@@ -36,6 +38,7 @@ interface AddLegModalProps {
 }
 
 export function AddLegModal({ trip, open, onClose, leg, expenses }: AddLegModalProps) {
+  const t = useT()
   const isEdit = !!leg
   const createLeg = useCreateLeg(trip.id)
   const updateLeg = useUpdateLeg(trip.id)
@@ -367,7 +370,7 @@ export function AddLegModal({ trip, open, onClose, leg, expenses }: AddLegModalP
               <option value="">— Sin vincular —</option>
               {expenses.map((e) => (
                 <option key={e.id} value={e.id}>
-                  {e.date} · {e.description || e.category} · {Number(e.amount).toFixed(2)} {e.currency}
+                  {e.date} · {e.description || t(`expenses.categories.${e.category}`)} · {formatMoney(e.amount, e.currency)}
                 </option>
               ))}
             </select>

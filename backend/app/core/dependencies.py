@@ -20,7 +20,16 @@ bearer = HTTPBearer()
 _BOT_REPLAY_WINDOW = 300  # segundos — ventana anti-replay para requests del bot
 
 
+# Rutas que una cuenta con cambio de contraseña pendiente SÍ puede usar (L-S12)
+_PASSWORD_CHANGE_ALLOWED = {
+    "/api/users/me",
+    "/api/users/set-password",
+    "/api/auth/logout",
+}
+
+
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials = Depends(bearer),
     db: AsyncSession = Depends(get_db),
 ) -> User:
@@ -48,6 +57,12 @@ async def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cuenta desactivada. Contacta con el administrador.",
+        )
+    # El cambio de contraseña obligatorio también se impone en la API
+    if user.must_change_password and request.url.path.rstrip("/") not in _PASSWORD_CHANGE_ALLOWED:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Debes cambiar tu contraseña antes de continuar",
         )
     return user
 

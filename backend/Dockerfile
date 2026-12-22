@@ -16,8 +16,8 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload
 
 # ── builder ───────────────────────────────────────────────
 FROM base AS builder
-COPY requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+COPY requirements.txt constraints.txt ./
+RUN pip install --no-cache-dir --prefix=/install -c constraints.txt -r requirements.txt
 
 # ── production ────────────────────────────────────────────
 FROM base AS production

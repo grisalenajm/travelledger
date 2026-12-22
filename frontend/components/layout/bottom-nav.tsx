@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useSession } from "next-auth/react"
 import { useT } from "@/lib/i18n"
+import { useActiveTrip } from "@/hooks/use-trips"
 
 // ─── Tabs (keys de traducción) ─────────────────────────────────────────────
 
@@ -30,6 +31,7 @@ export function BottomNav() {
   const { data: session, status } = useSession()
   const [scanOpen, setScanOpen] = useState(false)
   const t = useT()
+  const { data: activeTrip } = useActiveTrip()
 
   // Guard — per BEST_PRACTICES.md: sin guard → bucle en móvil
   if (status === "loading") return null
@@ -170,7 +172,8 @@ export function BottomNav() {
               type="button"
               onClick={() => {
                 setScanOpen(false)
-                router.push("/trips")
+                // Con un viaje activo se abre directamente el formulario de ese viaje
+                router.push(activeTrip ? `/trips/${activeTrip.id}?add=1` : "/trips")
               }}
               className="w-full flex items-center gap-4 p-4 rounded-xl
                          bg-surface-container-low text-on-surface min-h-[56px] mt-3

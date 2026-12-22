@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { useEffect, useRef, useState } from "react"
 import { useForm, Controller } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -52,6 +53,7 @@ interface AddExpenseModalProps {
 }
 
 export function AddExpenseModal({ trip, open, onClose, expense }: AddExpenseModalProps) {
+  const t = useT()
   const isEdit = !!expense
   const createExpense = useCreateExpense()
   const updateExpense = useUpdateExpense()
@@ -221,7 +223,7 @@ export function AddExpenseModal({ trip, open, onClose, expense }: AddExpenseModa
           <select id="category" className={INPUT_CLASS} {...register("category")}>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {t(`expenses.categories.${c}`)}
               </option>
             ))}
           </select>

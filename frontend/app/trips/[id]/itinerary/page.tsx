@@ -204,10 +204,10 @@ export default function ItineraryPage() {
                 variant="ghost"
                 onClick={handleScanNewBoardingPass}
                 disabled={bpCreating}
-                title="Crear tramo de vuelo desde boarding pass"
+                title="Crear tramo de vuelo desde la tarjeta de embarque"
               >
                 <span className="material-symbols-outlined text-sm mr-1">airplane_ticket</span>
-                {bpCreating ? "Creando…" : "Boarding pass"}
+                {bpCreating ? "Creando…" : "Tarjeta de embarque"}
               </Button>
               <Button
                 size="sm"
@@ -238,6 +238,11 @@ export default function ItineraryPage() {
                   leg={leg}
                   onEdit={isGuest ? undefined : handleEdit}
                   onDelete={isGuest ? undefined : handleDelete}
+                  onMove={
+                    !isGuest && otherTrips.length > 0
+                      ? (l) => { setReassignLeg(l); setTargetTripId("") }
+                      : undefined
+                  }
                 />
                 {deletingId === leg.id && (
                   <div className="absolute inset-0 flex items-center justify-center bg-surface-container-lowest/80 rounded-xl gap-2">
@@ -257,16 +262,6 @@ export default function ItineraryPage() {
                       {deleteLeg.isPending ? "Eliminando…" : "¿Confirmar?"}
                     </button>
                   </div>
-                )}
-                {!isGuest && otherTrips.length > 0 && (
-                  <button
-                    type="button"
-                    title="Mover a otro viaje"
-                    onClick={() => { setReassignLeg(leg); setTargetTripId("") }}
-                    className="absolute top-2 right-2 w-7 h-7 flex items-center justify-center rounded-full text-on-surface-variant/50 hover:bg-surface-container hover:text-on-surface-variant transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[16px] leading-none">swap_horiz</span>
-                  </button>
                 )}
               </div>
             ))

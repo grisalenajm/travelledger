@@ -104,6 +104,8 @@ async def update_me(
                 )
         current_user.password_hash = hash_password(payload.password_new)
         current_user.must_change_password = False
+        # Invalida los refresh tokens emitidos antes del cambio (otras sesiones)
+        current_user.token_version += 1
 
     db.add(current_user)
     return current_user
@@ -123,6 +125,7 @@ async def force_set_password(
         )
     current_user.password_hash = hash_password(payload.password)
     current_user.must_change_password = False
+    current_user.token_version += 1
     db.add(current_user)
 
 

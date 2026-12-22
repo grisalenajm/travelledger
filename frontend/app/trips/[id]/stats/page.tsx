@@ -22,6 +22,7 @@ import { useIsMobile } from "@/hooks/use-is-mobile"
 import { Progress } from "@/components/ui/progress"
 import { CollapsibleSection } from "@/components/collapsible-section"
 import { cn } from "@/lib/utils"
+import { formatMoney } from "@/lib/format"
 
 const CATEGORY_COLORS: Record<string, string> = {
   Dining: "#f4845f",
@@ -58,10 +59,7 @@ const PAYMENT_LABELS: Record<string, string> = {
 }
 
 function fmtAmount(amount: number, currency: string): string {
-  return `${currency} ${amount.toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+  return formatMoney(amount, currency)
 }
 
 function fmtDate(iso: string): string {

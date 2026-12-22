@@ -138,6 +138,7 @@ LXC Proxmox (YOUR_SERVER, 768 MB RAM, nesting habilitado)
 - La `SECRET_KEY` del `.env` se usa para derivar la clave Fernet (reutilizar la misma del JWT)
 - Fallback: si el usuario no tiene key → usar variable de entorno del servidor
 - `crypto_utils.py` — funciones `encrypt(value: str) -> str` y `decrypt(value: str) -> str`
+- `ENCRYPTED_KEYS` (settings_service) incluye desde 2026-12-22 `openai_api_key` y `gemini_api_key`; la migración 0024 cifra los valores antiguos y la lectura tolera los que sigan en claro.
 
 ### Almacenamiento temporal de imágenes (sin Paperless)
 
@@ -168,6 +169,7 @@ LXC Proxmox (YOUR_SERVER, 768 MB RAM, nesting habilitado)
 - Implementado con Tailwind CSS `darkMode: 'class'`
 - Por defecto: seguir preferencia del sistema (`prefers-color-scheme`)
 - Override: toggle en `/settings/profile` → guardado en `localStorage` + clase `dark` en `<html>`
+- **2026-12-22:** la opción «Oscuro» está retirada del selector (L-D9): los colores son fijos y la clase `dark` no cambiaba nada. Reponerla solo cuando existan las variables de color oscuras.
 - `ThemeProvider` wrapper en `layout.tsx` gestiona la lógica
 
 ---

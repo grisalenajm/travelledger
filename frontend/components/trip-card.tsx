@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import type { Trip, TripSummary, TripStatus } from "@/types/index"
 import { Progress } from "@/components/ui/progress"
+import { formatDateRange, formatMoney } from "@/lib/format"
 
 const STATUS_CONFIG: Record<TripStatus, { label: string; chipClass: string }> = {
   active: { label: "Activo", chipClass: "bg-primary text-on-primary" },
@@ -12,15 +13,6 @@ const STATUS_CONFIG: Record<TripStatus, { label: string; chipClass: string }> = 
 }
 
 const ALL_STATUSES: TripStatus[] = ["active", "closed", "draft"]
-
-function fmtDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
 
 interface StatusChipProps {
   current: TripStatus
@@ -146,7 +138,7 @@ export function TripCard({ trip, summary, onStatusChange }: TripCardProps) {
           </div>
 
           <p className="mt-2 text-xs text-on-surface-variant">
-            {fmtDate(trip.start_date)} – {fmtDate(trip.end_date)}
+            {formatDateRange(trip.start_date, trip.end_date)}
           </p>
 
           {summary !== undefined && (
@@ -157,8 +149,8 @@ export function TripCard({ trip, summary, onStatusChange }: TripCardProps) {
               />
               <div className="flex items-center justify-between text-xs text-on-surface-variant">
                 <span>
-                  {Number(summary.spent_base).toFixed(2)} / {Number(summary.budget_base).toFixed(2)}{" "}
-                  {summary.currency_base}
+                  {formatMoney(summary.spent_base, summary.currency_base)} /{" "}
+                  {formatMoney(summary.budget_base, summary.currency_base)}
                 </span>
                 <div className="flex gap-3">
                   <span>{summary.expense_count} gastos</span>

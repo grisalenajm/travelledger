@@ -8,6 +8,7 @@ import type { TripLeg, Trip } from "@/types"
 import { Button } from "@/components/ui/button"
 import { useMarkAllRead } from "@/hooks/use-notifications"
 import { useIsGuest } from "@/hooks/use-is-guest"
+import { formatDay } from "@/lib/format"
 
 function formatDateShort(dt: string | null): string {
   if (!dt) return "—"
@@ -25,7 +26,12 @@ function LegCard({
   onAssign: (legId: string, tripId: string) => void
   onDiscard: (legId: string) => void
 }) {
-  const [selectedTrip, setSelectedTrip] = useState("")
+  // Viaje cuyas fechas contienen la del tramo (L-D3): se propone ya elegido
+  const legDate = (leg.departure_local ?? leg.check_in ?? leg.pickup_datetime ?? "").slice(0, 10)
+  const suggested = legDate
+    ? trips.find((t) => t.start_date <= legDate && legDate <= t.end_date)
+    : undefined
+  const [selectedTrip, setSelectedTrip] = useState(suggested?.id ?? "")
   const [assigning, setAssigning] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const isGuest = useIsGuest()
@@ -119,11 +125,17 @@ function LegCard({
 
       {/* Asignar a viaje — solo visible para usuarios no-guest */}
       {!isGuest && (
-        <div className="flex items-center gap-2 pt-1">
+        <div className="flex flex-col gap-2 pt-1">
+          {suggested && selectedTrip === suggested.id && (
+            <p className="text-xs text-primary">
+              ¿Es de {suggested.name}? Las fechas coinciden ({formatDay(suggested.start_date)}).
+            </p>
+          )}
           <select
             value={selectedTrip}
             onChange={(e) => setSelectedTrip(e.target.value)}
-            className="flex-1 bg-transparent border border-outline rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none appearance-none"
+            aria-label="Viaje al que asignar el tramo"
+            className="w-full min-h-[44px] bg-transparent border border-outline rounded-lg px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none appearance-none"
           >
             <option value="">— Selecciona un viaje —</option>
             {trips.map((t) => (
@@ -132,10 +144,11 @@ function LegCard({
               </option>
             ))}
           </select>
+          <div className="flex gap-2">
           <Button
             onClick={handleAssign}
             disabled={!selectedTrip || assigning || discarding}
-            className="shrink-0"
+            className="flex-1 min-h-[44px]"
           >
             {assigning ? "…" : "Asignar"}
           </Button>
@@ -143,10 +156,11 @@ function LegCard({
             onClick={handleDiscard}
             disabled={assigning || discarding}
             variant="ghost"
-            className="shrink-0 text-error hover:bg-error/10"
+            className="flex-1 min-h-[44px] text-error hover:bg-error/10"
           >
             {discarding ? "…" : "Descartar"}
           </Button>
+          </div>
         </div>
       )}
     </div>

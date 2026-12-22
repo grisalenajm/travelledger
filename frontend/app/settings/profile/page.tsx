@@ -11,6 +11,7 @@ import { useTheme } from "next-themes"
 import { api } from "@/lib/api"
 import type { User } from "@/types"
 import { Button } from "@/components/ui/button"
+import { Switch } from "@/components/ui/switch"
 import { useSettings, useUpdateSetting, useVerifyOcr, useVerifyPaperless } from "@/hooks/use-settings"
 import { useCurrencies } from "@/hooks/use-currencies"
 
@@ -483,25 +484,13 @@ function PaperlessSection({ paperlessUrl, paperlessEnabled, tokenSet }: Paperles
               Si está desactivado, las imágenes se guardan en volumen local
             </p>
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={enabled}
-            onClick={() => {
-              const newValue = !enabled
+          <Switch
+            checked={enabled}
+            onCheckedChange={(newValue) => {
               setEnabled(newValue)
               updateSetting.mutate({ key: "paperless_enabled", value: newValue ? "true" : "false" })
             }}
-            className={`w-12 h-6 rounded-full transition-colors ${
-              enabled ? "bg-primary" : "bg-outline"
-            } relative flex-shrink-0`}
-          >
-            <span
-              className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                enabled ? "translate-x-6" : "translate-x-0.5"
-              }`}
-            />
-          </button>
+          />
         </div>
 
         {/* URL */}
@@ -616,14 +605,13 @@ function AppearanceSection() {
           </p>
         </div>
 
-        {/* Tema */}
+        {/* Tema — la opción «Oscuro» se retira hasta que existan los colores oscuros (L-D9) */}
         <div className="space-y-3">
           <label className={labelClass}>Tema</label>
           <div className="flex gap-3">
             {[
               { value: "system", label: "Sistema", icon: "brightness_auto" },
               { value: "light", label: "Claro", icon: "light_mode" },
-              { value: "dark", label: "Oscuro", icon: "dark_mode" },
             ].map(({ value, label, icon }) => (
               <button
                 key={value}

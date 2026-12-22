@@ -17,7 +17,10 @@ export async function GET(req: NextRequest, { params }: { params: { action: stri
   const headers: Record<string, string> = {}
   const cookie = req.headers.get("cookie")
   if (cookie) headers["Cookie"] = cookie
-  const forwardedFor = req.headers.get("x-forwarded-for") ?? req.ip
+  // Solo la ÚLTIMA entrada la añade el proxy propio (NPM); las anteriores las
+  // puede inventar el cliente y permitirían esquivar el límite de intentos.
+  const xff = req.headers.get("x-forwarded-for")
+  const forwardedFor = xff ? xff.split(",").pop()!.trim() : req.ip
   if (forwardedFor) headers["X-Forwarded-For"] = forwardedFor
 
   const response = await fetch(

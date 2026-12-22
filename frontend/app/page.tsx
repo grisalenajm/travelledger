@@ -5,25 +5,9 @@ import Link from "next/link"
 import { useTrips, useTripSummary } from "@/hooks/use-trips"
 import { Button } from "@/components/ui/button"
 import type { Trip } from "@/types"
+import { formatDateRange, formatDay } from "@/lib/format"
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
-
-function fmtDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
-
-function fmtDateShort(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-  })
-}
 
 function getTodayString(): string {
   const d = new Date()
@@ -77,7 +61,7 @@ function DesktopTripCard({ trip, label, accent }: { trip: Trip; label: string; a
       </p>
       <p className="text-sm text-on-surface-variant mt-0.5">{trip.destination}</p>
       <p className="mt-2 text-xs text-on-surface-variant">
-        {fmtDate(trip.start_date)} – {fmtDate(trip.end_date)}
+        {formatDateRange(trip.start_date, trip.end_date)}
       </p>
     </Link>
   )
@@ -122,7 +106,7 @@ function MobileHeroActive({ trip }: { trip: Trip }) {
         <p className="font-headline text-xl font-bold truncate">{trip.name}</p>
         <p className="text-sm opacity-75 mt-0.5">{trip.destination}</p>
         <p className="text-xs opacity-60 mt-1">
-          {fmtDateShort(trip.start_date)} – {fmtDateShort(trip.end_date)}
+          {formatDateRange(trip.start_date, trip.end_date)}
         </p>
 
         {/* Barra de presupuesto */}
@@ -166,7 +150,7 @@ function MobileHeroUpcoming({ trip }: { trip: Trip }) {
       <p className="font-headline text-xl font-bold text-on-surface truncate">{trip.name}</p>
       <p className="text-sm text-on-surface-variant mt-0.5">{trip.destination}</p>
       <p className="mt-2 text-xs text-on-surface-variant">
-        Empieza el {fmtDateShort(trip.start_date)}
+        Empieza el {formatDay(trip.start_date)}
       </p>
     </Link>
   )
@@ -297,7 +281,7 @@ export default function DashboardPage() {
                   </span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-on-surface truncate">{trip.name}</p>
-                    <p className="text-xs text-on-surface-variant">{fmtDateShort(trip.start_date)}</p>
+                    <p className="text-xs text-on-surface-variant">{formatDay(trip.start_date)}</p>
                   </div>
                   <span className="material-symbols-outlined text-base text-on-surface-variant/40">
                     chevron_right

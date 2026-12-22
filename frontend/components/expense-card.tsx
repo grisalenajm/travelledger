@@ -1,4 +1,7 @@
+import Link from "next/link"
+import { useT } from "@/lib/i18n"
 import type { Expense } from "@/types/index"
+import { formatMoney, formatRelativeDay } from "@/lib/format"
 import { Badge } from "@/components/ui/badge"
 
 const CATEGORY_EMOJI: Record<Expense["category"], string> = {
@@ -11,28 +14,22 @@ const CATEGORY_EMOJI: Record<Expense["category"], string> = {
   Other: "📌",
 }
 
-function fmtDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-  })
-}
-
 interface ExpenseCardProps {
   expense: Expense
   currencyBase: string
-  onDoubleClick?: () => void
+  /** Destino al pulsar la tarjeta (un toque abre el gasto). */
+  href: string
 }
 
-export function ExpenseCard({ expense, currencyBase, onDoubleClick }: ExpenseCardProps) {
+export function ExpenseCard({ expense, currencyBase, href }: ExpenseCardProps) {
+  const t = useT()
   const showBase = expense.currency !== currencyBase
 
   return (
-    <div
-      className="flex items-center gap-3 rounded-xl bg-surface-container-lowest px-4 py-3 shadow-editorial cursor-pointer select-none"
-      onDoubleClick={onDoubleClick}
-      title="Doble clic para editar"
+    <Link
+      href={href}
+      className="flex items-center gap-3 rounded-xl bg-surface-container-lowest px-4 py-3 shadow-editorial min-h-[56px]
+                 hover:bg-surface-container transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
     >
       <span className="text-2xl leading-none select-none" aria-hidden="true">
         {CATEGORY_EMOJI[expense.category]}
@@ -48,24 +45,28 @@ export function ExpenseCard({ expense, currencyBase, onDoubleClick }: ExpenseCar
           </span>
         )}
         <p className="text-sm font-medium text-on-surface truncate">
-          {expense.description || expense.category}
+          {expense.description || t(`expenses.categories.${expense.category}`)}
         </p>
         <div className="mt-0.5 flex items-center gap-2">
-          <span className="text-xs text-on-surface-variant">{fmtDate(expense.date)}</span>
+          <span className="text-xs text-on-surface-variant">{formatRelativeDay(expense.date)}</span>
           {!expense.billable && <Badge variant="warning">personal</Badge>}
         </div>
       </div>
 
       <div className="shrink-0 text-right">
-        <p className="text-sm font-semibold text-on-surface">
-          {Number(expense.amount).toFixed(2)} {expense.currency}
+        <p className="text-sm font-semibold text-on-surface tabular-nums">
+          {formatMoney(expense.amount, expense.currency)}
         </p>
         {showBase && (
-          <p className="text-xs text-on-surface-variant">
-            {Number(expense.amount_base).toFixed(2)} {currencyBase}
+          <p className="text-xs text-on-surface-variant tabular-nums">
+            {formatMoney(expense.amount_base, currencyBase)}
           </p>
         )}
       </div>
-    </div>
+
+      <span className="material-symbols-outlined text-base text-on-surface-variant/50" aria-hidden="true">
+        chevron_right
+      </span>
+    </Link>
   )
 }

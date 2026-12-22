@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { useIsGuest } from "@/hooks/use-is-guest"
 import { useT } from "@/lib/i18n"
 import type { Trip, TripStatus } from "@/types/ledger"
+import { formatDateRange } from "@/lib/format"
 
 type FilterOption = { labelKey: string; value: TripStatus | undefined }
 
@@ -17,15 +18,6 @@ const FILTERS: FilterOption[] = [
   { labelKey: "trips.filters.closed", value: "closed" },
   { labelKey: "trips.filters.draft", value: "draft" },
 ]
-
-function fmtDate(iso: string) {
-  const [y, m, d] = iso.split("-").map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString("es-ES", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })
-}
 
 function getTodayString(): string {
   const d = new Date()
@@ -112,7 +104,7 @@ export default function TripsPage() {
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-on-surface-variant">
-                  {fmtDate(heroTrip.start_date)} – {fmtDate(heroTrip.end_date)}
+                  {formatDateRange(heroTrip.start_date, heroTrip.end_date)}
                 </p>
               </div>
             </Link>

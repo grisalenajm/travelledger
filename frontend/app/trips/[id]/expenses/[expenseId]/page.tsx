@@ -1,5 +1,6 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { useForm, Controller } from "react-hook-form"
@@ -83,6 +84,7 @@ function PageSkeleton() {
 }
 
 export default function ExpenseDetailPage() {
+  const t = useT()
   const { id: tripId, expenseId } = useParams<{ id: string; expenseId: string }>()
   const { data: currencies } = useCurrencies()
   const router = useRouter()
@@ -357,7 +359,7 @@ export default function ExpenseDetailPage() {
             <label htmlFor="category" className={FIELD_LABEL}>Categoría</label>
             <select id="category" className={FIELD_INPUT} {...register("category")}>
               {CATEGORIES.map((c) => (
-                <option key={c} value={c}>{c}</option>
+                <option key={c} value={c}>{t(`expenses.categories.${c}`)}</option>
               ))}
             </select>
           </div>

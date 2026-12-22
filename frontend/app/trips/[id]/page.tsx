@@ -1,8 +1,9 @@
 "use client"
 
+import { useT } from "@/lib/i18n"
 import { useState, useCallback } from "react"
 import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useTrip, useTripSummary, useUpdateTrip } from "@/hooks/use-trips"
 import { StatusChip } from "@/components/trip-card"
 import { useExpenses } from "@/hooks/use-expenses"
@@ -14,6 +15,7 @@ import { useTripLegs } from "@/hooks/use-trip-legs"
 import { useTripStats } from "@/hooks/use-trip-stats"
 import { useIsGuest } from "@/hooks/use-is-guest"
 import type { TripLeg, TripStats, TripSummary } from "@/types/index"
+import { formatDateRange, formatLongDay, formatMoney } from "@/lib/format"
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -50,10 +52,24 @@ function fmtChipDay(isoDate: string): string {
 }
 
 function fmtAmount(amount: number, currency: string): string {
-  return `${currency} ${amount.toLocaleString("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`
+  return formatMoney(amount, currency)
+}
+
+// Agrupa los gastos por día conservando el orden de llegada y suma el total en moneda base
+function groupByDay<T extends { date: string; amount_base: number | string }>(
+  items: T[],
+): { date: string; items: T[]; total: number }[] {
+  const groups: { date: string; items: T[]; total: number }[] = []
+  for (const it of items) {
+    let g = groups.find((x) => x.date === it.date)
+    if (!g) {
+      g = { date: it.date, items: [], total: 0 }
+      groups.push(g)
+    }
+    g.items.push(it)
+    g.total += Number(it.amount_base)
+  }
+  return groups
 }
 
 // Slices "2026-05-15T23:55:00" → "23:55" without timezone conversion
@@ -213,13 +229,21 @@ function PageSkeleton() {
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function TripDetailPage() {
+  const t = useT()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
-  const [addExpenseOpen, setAddExpenseOpen] = useState(false)
+  const searchParams = useSearchParams()
+  const [addExpenseOpen, setAddExpenseOpen] = useState(searchParams.get("add") === "1")
   const [exportOpen, setExportOpen] = useState(false)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
 
-  const handleCloseExpenseModal = useCallback(() => setAddExpenseOpen(false), [])
+  const handleCloseExpenseModal = useCallback(() => {
+    setAddExpenseOpen(false)
+    // Quita ?add=1 para que recargar la página no vuelva a abrir el formulario
+    if (typeof window !== "undefined" && window.location.search.includes("add=1")) {
+      window.history.replaceState(null, "", window.location.pathname)
+    }
+  }, [])
 
   const { data: trip, isLoading: tripLoading, isError } = useTrip(id)
   const { data: summary } = useTripSummary(id)
@@ -281,7 +305,7 @@ export default function TripDetailPage() {
   // Top category badge for stats nav card
   const topCat = stats?.by_category?.[0]
   const statsBadge = topCat
-    ? `${topCat.category} · ${Math.round(topCat.pct)}%`
+    ? `${t(`expenses.categories.${topCat.category}`)} · ${Math.round(topCat.pct)}%`
     : stats?.expense_count
     ? `${stats.expense_count} gasto${stats.expense_count !== 1 ? "s" : ""}`
     : "Sin datos aún"
@@ -332,7 +356,7 @@ export default function TripDetailPage() {
             )}
           </div>
           <p className="mt-1 text-sm text-on-surface-variant">
-            {trip.destination} · {fmtDate(trip.start_date)} – {fmtDate(trip.end_date)}
+            {trip.destination} · {formatDateRange(trip.start_date, trip.end_date)}
           </p>
         </div>
 
@@ -452,7 +476,7 @@ export default function TripDetailPage() {
                 : "bg-surface-container text-on-surface-variant hover:bg-surface-container-high",
             ].join(" ")}
           >
-            T
+            Todos
           </button>
           {getTripDays(trip.start_date, trip.end_date).map((day) => (
             <button
@@ -550,13 +574,23 @@ export default function TripDetailPage() {
               className="overflow-y-auto space-y-2"
               style={{ maxHeight: "calc(100vh - 380px)" }}
             >
-              {visible.map((expense) => (
-                <ExpenseCard
-                  key={expense.id}
-                  expense={expense}
-                  currencyBase={currencyBase}
-                  onDoubleClick={() => router.push(`/trips/${id}/expenses/${expense.id}`)}
-                />
+              {groupByDay(visible).map(({ date, items, total }) => (
+                <section key={date} className="space-y-2">
+                  {selectedDay === null && (
+                    <h3 className="flex items-baseline justify-between pt-2 text-xs font-label font-semibold text-on-surface-variant">
+                      <span>{formatLongDay(date)}</span>
+                      <span className="tabular-nums">{formatMoney(total, currencyBase)}</span>
+                    </h3>
+                  )}
+                  {items.map((expense) => (
+                    <ExpenseCard
+                      key={expense.id}
+                      expense={expense}
+                      currencyBase={currencyBase}
+                      href={`/trips/${id}/expenses/${expense.id}`}
+                    />
+                  ))}
+                </section>
               ))}
             </div>
           )}

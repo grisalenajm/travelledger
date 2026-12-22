@@ -46,7 +46,10 @@ async function proxy(req: NextRequest, pathSegments: string[], method: string) {
   }
   // Forward the real client IP (set by nginx-proxy-manager) so backend rate
   // limiting and security logs are per-client instead of per-proxy
-  const forwardedFor = req.headers.get("x-forwarded-for") ?? req.ip
+  // Solo la ÚLTIMA entrada la añade el proxy propio (NPM); las anteriores las
+  // puede inventar el cliente y permitirían esquivar el límite de intentos.
+  const xff = req.headers.get("x-forwarded-for")
+  const forwardedFor = xff ? xff.split(",").pop()!.trim() : req.ip
   if (forwardedFor) {
     fetchHeaders["X-Forwarded-For"] = forwardedFor
   }

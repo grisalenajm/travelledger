@@ -187,7 +187,7 @@ async def test_old_refresh_rejected_after_relogin(client: AsyncClient):
 @pytest.mark.asyncio
 async def test_refresh_without_tv_claim_rejected(client: AsyncClient, db):
     """Tokens del formato antiguo (sin claim tv) se rechazan — fuerza re-login tras el deploy."""
-    from jose import jwt as jose_jwt
+    import jwt as jose_jwt
     from datetime import datetime, timedelta, timezone
     from sqlalchemy import select
 

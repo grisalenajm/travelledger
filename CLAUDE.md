@@ -591,7 +591,7 @@ pydantic[email]>=2.7
 pydantic-settings>=2.2
 passlib[bcrypt]>=1.7
 bcrypt>=4.0,<5.0          # ← pin obligatorio, bcrypt 5.x rompe passlib
-python-jose[cryptography]>=3.3
+pyjwt==2.13.0
 python-multipart>=0.0.9
 cryptography>=42.0         # ← Fernet para cifrado de API keys
 Pillow>=10.3

@@ -55,7 +55,7 @@
 | Base de datos | PostgreSQL 16 dedicado en NAS UGREEN, puerto 5433, DB `ledger` |
 | Almacenamiento ficheros | Paperless-ngx en NAS vía API REST (o volumen Docker temporal) |
 | OCR | Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) Vision — único motor OCR |
-| Frontend Web | Next.js 14 · App Router · TypeScript · shadcn/ui · Tailwind CSS |
+| Frontend Web | Next.js 15 (React 19) · App Router · TypeScript · shadcn/ui · Tailwind CSS |
 | i18n Web | Sistema propio — `frontend/lib/i18n.tsx` (Context + JSON), cookie `NEXT_LOCALE` |
 | Bot Telegram | python-telegram-bot · Haiku 4.5 (APARCADO) |
 | App Android | Kotlin · Jetpack Compose (APARCADO) |

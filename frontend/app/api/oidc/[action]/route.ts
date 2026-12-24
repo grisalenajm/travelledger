@@ -11,8 +11,9 @@ const ACTIONS = new Set(["config", "login", "callback"])
  * queden en el mismo origen que la app; solo se reescribe el Path de la
  * cookie de estado a /api/oidc, que es la ruta que ve el navegador.
  */
-export async function GET(req: NextRequest, { params }: { params: { action: string } }) {
-  if (!ACTIONS.has(params.action)) return new NextResponse(null, { status: 404 })
+export async function GET(req: NextRequest, { params }: { params: Promise<{ action: string }> }) {
+  const { action } = await params
+  if (!ACTIONS.has(action)) return new NextResponse(null, { status: 404 })
 
   const headers: Record<string, string> = {}
   const cookie = req.headers.get("cookie")
@@ -20,11 +21,11 @@ export async function GET(req: NextRequest, { params }: { params: { action: stri
   // Solo la ÚLTIMA entrada la añade el proxy propio (NPM); las anteriores las
   // puede inventar el cliente y permitirían esquivar el límite de intentos.
   const xff = req.headers.get("x-forwarded-for")
-  const forwardedFor = xff ? xff.split(",").pop()!.trim() : req.ip
+  const forwardedFor = xff ? xff.split(",").pop()!.trim() : undefined
   if (forwardedFor) headers["X-Forwarded-For"] = forwardedFor
 
   const response = await fetch(
-    `${API_INTERNAL_URL}/api/auth/oidc/${params.action}${req.nextUrl.search}`,
+    `${API_INTERNAL_URL}/api/auth/oidc/${action}${req.nextUrl.search}`,
     { method: "GET", headers, redirect: "manual" },
   )
 

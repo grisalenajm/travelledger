@@ -4,20 +4,20 @@ import { authOptions } from "@/lib/auth"
 
 const API_INTERNAL_URL = process.env.API_INTERNAL_URL || "http://backend:8000"
 
-export async function GET(req: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxy(req, params.path, "GET")
+export async function GET(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy(req, (await params).path, "GET")
 }
-export async function POST(req: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxy(req, params.path, "POST")
+export async function POST(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy(req, (await params).path, "POST")
 }
-export async function PUT(req: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxy(req, params.path, "PUT")
+export async function PUT(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy(req, (await params).path, "PUT")
 }
-export async function DELETE(req: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxy(req, params.path, "DELETE")
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy(req, (await params).path, "DELETE")
 }
-export async function PATCH(req: NextRequest, { params }: { params: { path: string[] } }) {
-  return proxy(req, params.path, "PATCH")
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
+  return proxy(req, (await params).path, "PATCH")
 }
 
 async function proxy(req: NextRequest, pathSegments: string[], method: string) {
@@ -49,7 +49,7 @@ async function proxy(req: NextRequest, pathSegments: string[], method: string) {
   // Solo la ÚLTIMA entrada la añade el proxy propio (NPM); las anteriores las
   // puede inventar el cliente y permitirían esquivar el límite de intentos.
   const xff = req.headers.get("x-forwarded-for")
-  const forwardedFor = xff ? xff.split(",").pop()!.trim() : req.ip
+  const forwardedFor = xff ? xff.split(",").pop()!.trim() : undefined
   if (forwardedFor) {
     fetchHeaders["X-Forwarded-For"] = forwardedFor
   }

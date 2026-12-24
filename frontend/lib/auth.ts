@@ -17,7 +17,7 @@ async function refreshAccessToken(token: JWT): Promise<JWT> {
     // which is the only context where the jwt callback can fire.
     let cookieHeader: string | undefined
     try {
-      const cookieStore = cookies()
+      const cookieStore = await cookies()
       const refreshCookie = cookieStore.get("refresh_token")?.value
       if (refreshCookie) {
         cookieHeader = `refresh_token=${refreshCookie}`
